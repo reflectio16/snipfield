@@ -1,5 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as cheerio from 'cheerio';
+import { Agent, fetch, type Response } from 'undici';
+import { assertPublicUrl, safeLookup } from './ssrf';
 
 export type LinkPreview = {
   title: string | null;
@@ -8,33 +10,64 @@ export type LinkPreview = {
 
 const TIMEOUT_MS = 5000;
 const MAX_BYTES = 512 * 1024;
+const MAX_REDIRECTS = 5;
 const EMPTY: LinkPreview = { title: null, imageUrl: null };
 
 @Injectable()
 export class LinkPreviewService {
   private readonly logger = new Logger(LinkPreviewService.name);
+  private readonly agent = new Agent({ connect: { lookup: safeLookup } });
 
   async fetchPreview(url: string): Promise<LinkPreview> {
     try {
-      const res = await fetch(url, {
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: {
-          'User-Agent': 'snipfield-preview/1.0',
-          Accept: 'text/html',
-        },
-      });
+
+      const res = await this.safeFetch(url, AbortSignal.timeout(TIMEOUT_MS));
 
       const contentType = res.headers.get('content-type') ?? '';
       if (!res.ok || !contentType.includes('text/html')) {
+        await res.body?.cancel();
         return EMPTY;
       }
 
       const html = await this.readLimited(res, MAX_BYTES);
       return this.parse(html, res.url);
     } catch (err) {
-      this.logger.warn(`Preview failed for ${url}: ${err}`);
+      const reason =
+        err instanceof Error && err.cause
+          ? `${err.message} (cause: ${String(err.cause)})`
+          : String(err);
+      this.logger.warn(`Preview failed for ${url}: ${reason}`);
       return EMPTY;
     }
+  }
+
+  private async safeFetch(url: string, signal: AbortSignal): Promise<Response> {
+    let current = url;
+
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      assertPublicUrl(current);
+
+      const res = await fetch(current, {
+        dispatcher: this.agent,
+        redirect: 'manual',
+        signal,
+        headers: {
+          'User-Agent': 'snipfield-preview/1.0',
+          Accept: 'text/html',
+        },
+      });
+
+      const location = res.headers.get('location');
+      if (res.status >= 300 && res.status < 400 && location) {
+        await res.body?.cancel();
+        current = new URL(location, current).href;
+        continue;
+      }
+
+      return res;
+    }
+
+    throw new Error('Too many redirects');
   }
 
   private parse(html: string, pageUrl: string): LinkPreview {
