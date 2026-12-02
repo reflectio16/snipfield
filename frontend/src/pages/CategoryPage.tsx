@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
-import type { CategoryWithItems, Item } from '../types';
-import NoteForm from '../components/NoteForm';
-import ImageForm from '../components/ImageForm';
-import ItemCard from '../components/ItemCard';
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+import type { CategoryWithItems, Item } from "../types";
+import NoteForm from "../components/NoteForm";
+import ImageForm from "../components/ImageForm";
+import LinkForm from "../components/LinkForm";
+import ItemCard from "../components/ItemCard";
 
 function CategoryPage() {
   const { id } = useParams();
@@ -49,9 +50,10 @@ function CategoryPage() {
 
   function removeItem(id: number) {
     setCategory((prev) =>
-      prev 
-        ? { ...prev, items: prev.items.filter((item) => item.id !== id) } 
-        : prev);
+      prev
+        ? { ...prev, items: prev.items.filter((item) => item.id !== id) }
+        : prev,
+    );
   }
 
   return (
@@ -61,6 +63,7 @@ function CategoryPage() {
 
       <NoteForm categoryId={category.id} onCreated={addItem} />
       <ImageForm categoryId={category.id} onCreated={addItem} />
+      <LinkForm categoryId={category.id} onCreated={addItem} />
 
       {category.items.length === 0 ? (
         <p>No items yet.</p>

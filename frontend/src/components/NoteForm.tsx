@@ -1,6 +1,6 @@
-import { useState, type ClipboardEvent, type FormEvent } from 'react';
+import { useState, type ClipboardEvent, type FormEvent } from "react";
 import type { Item } from "../types";
-import { htmlToMarkdown } from '../lib/htmlToMarkdown';
+import { htmlToMarkdown } from "../lib/htmlToMarkdown";
 
 type NoteFormProps = {
   categoryId: number;
@@ -17,9 +17,9 @@ function NoteForm({ categoryId, onCreated }: NoteFormProps) {
     setError(null);
 
     const res = await fetch(`/api/categories/${categoryId}/notes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, content }),
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, content }),
     });
 
     if (!res.ok) {
@@ -32,13 +32,12 @@ function NoteForm({ categoryId, onCreated }: NoteFormProps) {
 
     const created: Item = await res.json();
     onCreated(created);
-    setTitle('');
-    setContent('');
-    
+    setTitle("");
+    setContent("");
   }
 
   function handlePaste(event: ClipboardEvent<HTMLTextAreaElement>) {
-    const html = event.clipboardData.getData('text/html');
+    const html = event.clipboardData.getData("text/html");
     if (!html) {
       return;
     }

@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react';
-import type { Item } from '../types';
+import { useState, type FormEvent } from "react";
+import type { Item } from "../types";
 
 type ImageFormProps = {
-    categoryId: number;
-    onCreated: (item: Item) => void;
+  categoryId: number;
+  onCreated: (item: Item) => void;
 };
 
 function ImageForm({ categoryId, onCreated }: ImageFormProps) {
@@ -22,18 +22,18 @@ function ImageForm({ categoryId, onCreated }: ImageFormProps) {
     setUploading(true);
 
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append("file", file);
 
     try {
       const res = await fetch(`/api/categories/${categoryId}/images`, {
-        method: 'POST',
+        method: "POST",
         body: formData,
       });
 
       if (!res.ok) {
         const body = await res.json();
         setError(
-          Array.isArray(body.message) ? body.message.join(', ') : body.message,
+          Array.isArray(body.message) ? body.message.join(", ") : body.message,
         );
         return;
       }
@@ -42,7 +42,7 @@ function ImageForm({ categoryId, onCreated }: ImageFormProps) {
       setFile(null);
       form.reset();
     } catch {
-      setError('Upload failed. Check your connection.');
+      setError("Upload failed. Check your connection.");
     } finally {
       setUploading(false);
     }
@@ -56,7 +56,7 @@ function ImageForm({ categoryId, onCreated }: ImageFormProps) {
         onChange={(event) => setFile(event.target.files?.[0] ?? null)}
       />
       <button type="submit" disabled={!file || uploading}>
-        {uploading ? 'Uploading…' : 'Add image'}
+        {uploading ? "Uploading…" : "Add image"}
       </button>
       {error && <p>Error: {error}</p>}
     </form>

@@ -15,6 +15,7 @@ export type Item = {
   imagePath: string | null;
   createdAt: string;
   categoryId: number;
+  previewImageUrl: string | null;
 };
 
 export type CategoryWithItems = Category & {
